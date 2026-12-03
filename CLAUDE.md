@@ -22,7 +22,7 @@
   - `src/components/`：`ProjectPicker`、`DrawingList`、`Viewer`（標頭＋版本切換＋下載，lazy 載入檢視器）、`DxfView`（dxf-viewer＋Web Worker `dxfWorker.ts`、圖層面板）、`GlbView`（R3F + drei）。
 
 ## API（唯讀）
-`GET /api/health`、`/api/projects`、`/api/projects/{id}/drawings`、`/api/drawings/{id}`（含 revisions）、`/api/drawings/{id}/revs/{rev}/content[?download=1]`、`/api/drawings/{id}/revs/{rev}/thumbnail`
+`GET /api/health`、`/api/projects`、`/api/projects/{id}/drawings`、`/api/drawings/{id}`（含 revisions）、`/api/drawings/{id}/revs/{rev}/content[?download=1]`、`/api/drawings/{id}/revs/{rev}/dxf`（dinocad/dwt json → DXF，用 DinoCad 本體 `dinocad-core`/`dinocad-dxf` path 依賴；改轉換規則時遞增 `DXF_CONVERTER_VERSION`）、`/api/drawings/{id}/revs/{rev}/thumbnail`
 
 ## 資料庫要點（DinoCad 擁有 schema，本專案**不寫入、不 migrate**）
 - `project` → `drawing`（`file_type_id`、`current_rev`）→ `drawing_blob`（`drawing_id, rev` PK；`encoding` 0 raw / 1 gzip；`data`、`thumbnail` PNG、`sha256`）。
@@ -40,4 +40,5 @@
 - shadcn CLI 產生的元件曾把 `cn` 匯入寫成 `from "cn"` → 改 `@/lib/utils`。
 - TypeScript 7（`tsc -b`）；vite.config 用 `import.meta.dirname`，不用 `__dirname`。
 - DXF 字型**禁用標楷體/細明體**：字形靠 hinting 組筆畫，opentype.js 繪出會錯位。DinoCad 文字樣式用 NotoSansTC-Regular。DXF 為 UTF-8（AC1027）。
+- 後端執行中（3000 埠）會鎖住 exe，`cargo build` 報「存取被拒」→ 先停後端，或用 `CARGO_TARGET_DIR` 另建、`BIND` 換埠測試。
 - `useGLTF(url, false)`：關 Draco，避免連 CDN。dxf-viewer 的 URL（檔案、字型）要給絕對網址（在 Worker 裡解析）。

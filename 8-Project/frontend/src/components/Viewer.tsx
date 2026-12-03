@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react"
 import { Download, FileQuestion, Loader2 } from "lucide-react"
-import { contentUrl, downloadUrl, thumbnailUrl, useApi, viewerKind, type DrawingDetail } from "@/api"
+import { contentUrl, downloadUrl, dxfUrl, thumbnailUrl, useApi, viewerKind, type DrawingDetail } from "@/api"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -54,6 +54,7 @@ export function Viewer({ drawingId, rev, onRev }: Props) {
       <div className="relative min-h-0 flex-1">
         <Suspense fallback={<Center><Loader2 className="size-5 animate-spin" /></Center>}>
           {kind === "dxf" && <DxfView key={url} url={url} />}
+          {kind === "dinocad" && <DxfView key={`j${url}`} url={dxfUrl(d.id, r.rev)} />}
           {kind === "gltf" && <GlbView key={url} url={url} />}
           {kind === "other" && (
             <Center className="flex-col gap-3">

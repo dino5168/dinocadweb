@@ -5,7 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn, formatBytes } from "@/lib/utils"
 
-const ICON: Record<ViewerKind, typeof File> = { dxf: PenTool, gltf: Box, other: File }
+const ICON: Record<ViewerKind, typeof File> = { dxf: PenTool, dinocad: PenTool, gltf: Box, other: File }
 
 interface Props {
   state: { data?: DrawingItem[]; error?: string; loading: boolean }

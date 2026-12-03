@@ -18,6 +18,7 @@ pub fn router() -> Router<PgPool> {
         .route("/api/projects/{id}/drawings", get(project_drawings))
         .route("/api/drawings/{id}", get(drawing))
         .route("/api/drawings/{id}/revs/{rev}/content", get(content))
+        .route("/api/drawings/{id}/revs/{rev}/dxf", get(as_dxf))
         .route("/api/drawings/{id}/revs/{rev}/thumbnail", get(thumbnail))
 }
 
@@ -179,6 +180,73 @@ async fn content(
         h.insert(header::CONTENT_DISPOSITION, header_value(&cd));
     }
     Ok(res)
+}
+
+/// 轉換程式版本：DXF 輸出規則改變時遞增，讓瀏覽器快取失效。
+const DXF_CONVERTER_VERSION: u32 = 1;
+
+#[derive(FromRow)]
+struct RawBlob {
+    file_type: String,
+    encoding: i16,
+    sha256: String,
+    data: Vec<u8>,
+}
+
+/// DinoCad 原生圖檔（dinocad / dwt，.json）轉成 DXF（AC1027、UTF-8），沿用 DinoCad 本體的匯出程式。
+/// 結果以 gzip 送出；ETag 由內容 sha256 與轉換程式版本組成。
+async fn as_dxf(State(db): State<PgPool>, Path((id, rev)): Path<(i64, i32)>, headers: HeaderMap) -> ApiResult<Response> {
+    let blob = sqlx::query_as::<_, RawBlob>(
+        "SELECT ft.code AS file_type, b.encoding, encode(b.sha256, 'hex') AS sha256, b.data
+         FROM drawing_blob b JOIN drawing d ON d.id = b.drawing_id JOIN file_type ft ON ft.id = d.file_type_id
+         WHERE b.drawing_id = $1 AND b.rev = $2",
+    )
+    .bind(id)
+    .bind(rev)
+    .fetch_optional(&db)
+    .await?
+    .ok_or(AppError::NotFound("版本"))?;
+    if blob.file_type != "dinocad" && blob.file_type != "dwt" {
+        return Err(AppError::Unprocessable(format!("檔案類型 {} 不是 DinoCad 圖檔，無法轉 DXF", blob.file_type)));
+    }
+
+    let etag = format!("\"dxf{DXF_CONVERTER_VERSION}-{}\"", blob.sha256);
+    if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) == Some(etag.as_str()) {
+        return Ok(StatusCode::NOT_MODIFIED.into_response());
+    }
+
+    // 解壓、解析、匯出都是 CPU 工作，不佔 async 執行緒。
+    let gz = tokio::task::spawn_blocking(move || dinocad_to_dxf_gz(blob.encoding, &blob.data))
+        .await
+        .map_err(|e| AppError::Unprocessable(format!("轉換中斷：{e}")))??;
+
+    let mut res = Response::new(Body::from(gz));
+    let h = res.headers_mut();
+    h.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/vnd.dxf"));
+    h.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+    h.insert(header::ETAG, header_value(&etag));
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=31536000, immutable"));
+    Ok(res)
+}
+
+fn dinocad_to_dxf_gz(encoding: i16, data: &[u8]) -> ApiResult<Vec<u8>> {
+    use std::io::{Read, Write};
+    let text = if encoding == 1 {
+        let mut s = String::new();
+        flate2::read::GzDecoder::new(data)
+            .read_to_string(&mut s)
+            .map_err(|e| AppError::Unprocessable(format!("解壓縮失敗：{e}")))?;
+        s
+    } else {
+        String::from_utf8(data.to_vec()).map_err(|e| AppError::Unprocessable(format!("不是 UTF-8 文字：{e}")))?
+    };
+    let drawing = dinocad_core::io::parse_json(&text).map_err(|e| AppError::Unprocessable(format!("DinoCad 圖檔解析失敗：{e}")))?;
+    let (dxf, solids) = dinocad_dxf::write_string(&drawing);
+    if solids > 0 {
+        tracing::info!("DXF 轉換略過 {solids} 個實體（3D solid 不經 DXF）");
+    }
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    enc.write_all(dxf.as_bytes()).and_then(|_| enc.finish()).map_err(|e| AppError::Unprocessable(format!("壓縮失敗：{e}")))
 }
 
 async fn thumbnail(State(db): State<PgPool>, Path((id, rev)): Path<(i64, i32)>) -> ApiResult<Response> {

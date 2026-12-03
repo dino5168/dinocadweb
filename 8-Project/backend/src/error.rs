@@ -6,6 +6,8 @@ use axum::Json;
 pub enum AppError {
     NotFound(&'static str),
     Db(sqlx::Error),
+    /// 內容無法處理（例如 DinoCad json 轉 DXF 失敗）。
+    Unprocessable(String),
 }
 
 impl From<sqlx::Error> for AppError {
@@ -22,6 +24,7 @@ impl IntoResponse for AppError {
                 tracing::error!("db: {e}");
                 (StatusCode::SERVICE_UNAVAILABLE, format!("資料庫錯誤：{e}"))
             }
+            AppError::Unprocessable(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg),
         };
         (status, Json(serde_json::json!({ "error": msg }))).into_response()
     }

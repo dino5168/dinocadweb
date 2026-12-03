@@ -25,14 +25,17 @@ export const PROJECT_STATUS: Record<number, string> = { 1: "進行中", 2: "已�
 
 export const contentUrl = (id: number, rev: number) => `/api/drawings/${id}/revs/${rev}/content`
 export const downloadUrl = (id: number, rev: number) => `${contentUrl(id, rev)}?download=1`
+/** DinoCad 原生 .json 由後端轉成的 DXF。 */
+export const dxfUrl = (id: number, rev: number) => `/api/drawings/${id}/revs/${rev}/dxf`
 export const thumbnailUrl = (id: number, rev: number) => `/api/drawings/${id}/revs/${rev}/thumbnail`
 
-export type ViewerKind = "dxf" | "gltf" | "other"
+export type ViewerKind = "dxf" | "dinocad" | "gltf" | "other"
 
-/** 依檔案類型（v3 前上傳的 .glb 會是 other，所以也看副檔名）決定用哪個檢視器。 */
+/** 依檔案類型（v3 前上傳的 .glb 會是 other，所以也看副檔名）決定用哪個檢視器。dinocad = 後端轉 DXF 後用 DXF 檢視器。 */
 export function viewerKind(d: Pick<DrawingItem, "file_type" | "name">): ViewerKind {
   const n = d.name.toLowerCase()
   if (d.file_type === "dxf" || n.endsWith(".dxf")) return "dxf"
+  if (d.file_type === "dinocad" || d.file_type === "dwt") return "dinocad"
   if (d.file_type === "gltf" || n.endsWith(".glb") || n.endsWith(".gltf")) return "gltf"
   return "other"
 }

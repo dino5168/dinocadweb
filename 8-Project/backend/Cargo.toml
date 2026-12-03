@@ -8,6 +8,10 @@ anyhow = "1"
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 dotenvy = "0.15"
+# DinoCad 原生 .json → DXF：直接用 DinoCad 本體的解析與 DXF 匯出（純 Rust，不含 OCCT）。
+dinocad-core = { path = "../../../5-AutoCad基本操作/DinoCad/8-Project/crates/dinocad-core" }
+dinocad-dxf = { path = "../../../5-AutoCad基本操作/DinoCad/8-Project/crates/dinocad-dxf" }
+flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "macros"] }
