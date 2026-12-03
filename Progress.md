@@ -7,6 +7,7 @@
 - 後端：6 支唯讀 API，已用真實 DB 驗證（PG 17.5、schema v3、3 專案 6 圖檔）。`.env` 已設定。
 - 前端：專案選擇 → 圖檔列表（縮圖）→ 檢視器（版本切換、下載）；DXF 圖層開關／全部顯示；GLB 軌道控制、格線、Gizmo。
 - 使用者確認：DXF 畫面與中文字（Noto Sans TC）正常。
+- 版控：Git 建在專案根目錄，遠端 https://github.com/dino5168/dinocadweb（`main`）。
 - DB 目前沒有 GLB、沒有多版本資料；6 個圖檔中 3 個是 DinoCad 原生 json（含專案 3「柱子」）。
 
 ## 下一步

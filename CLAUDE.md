@@ -8,6 +8,10 @@
 - 不要整份讀 `History/`，需要時 grep。
 - DinoCad 本體：`../5-AutoCad基本操作/DinoCad/`（資料表定義 `8-Project/crates/dinocad-db/sql/*.sql`，寫入邏輯 `src/drawing.rs`）。需要時只讀相關檔。
 
+## 版控
+- Git 根目錄 = 專案根目錄；遠端 `origin` = https://github.com/dino5168/dinocadweb，分支 `main`。`.gitignore` 在根目錄。
+- 只在使用者要求時 commit / push。PowerShell 寫中文 commit 訊息：先存 UTF-8 暫存檔，再 `git commit -F 檔案`。
+
 ## 結構（程式碼在 `8-Project/`）
 - `backend/`：Rust（edition 2024）Axum 0.8 + Tokio + SQLx 0.8（執行期 `query_as`，**不用**編譯期巨集，編譯不需連 DB）。
   - `src/main.rs`：設定（`.env`：DATABASE_URL、DB_SCHEMA、BIND、STATIC_DIR）、連線池（`search_path=dinocad`、`default_transaction_read_only=on`）、靜態檔＋SPA fallback。
