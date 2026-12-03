@@ -1,0 +1,11 @@
+# Rust
+8-Project/backend/target/
+8-Project/backend/.env
+# Node
+8-Project/frontend/node_modules/
+8-Project/frontend/dist/
+# 系統字型（scripts/copy-fonts.ps1 複製，不進版控）
+8-Project/frontend/public/fonts/*.ttf
+# Claude Code 本機設定
+.claude/settings.local.json
+*.tsbuildinfo
